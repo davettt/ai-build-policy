@@ -29,3 +29,13 @@ Each app has a settings footer with the version, a copyright notice, a link to t
 ## 6.6 Build on Windows in CI
 
 I only ship for Mac today, but I want to keep the option of a Windows version open. A CI job (`samples/windows.yml`) builds the app on Windows, runs the unit tests and makes a package, so a Mac-only call (a file path, a system command) shows up when it is added, not months later when I try to port the app. I leave that package unsigned and ship it nowhere, because I haven't chosen how to sign for Windows yet, and it doesn't need signing to show that the code builds.
+
+## 6.7 Keep the main process free
+
+My Electron apps run their local server inside the main process, so while a request is being handled, every window, the menus and the messages between them wait for it. I use 50 milliseconds as the limit for a request, as that is where browsers call a task long and clicks start to wait.
+
+A check fails the code when it finds calls that hold the main process until they finish, for example synchronous messages from a window, and the synchronous forms of running a command, deriving a key and compressing data. A synchronous file read inside a loop is a warning, because it gets slower with each record the user adds, and `fs.promises` with `await` avoids it. A loop that is known to stay small can say so in a comment, with the reason.
+
+Each app with a server needs a timing test, `test:perf`. It fills a temporary data folder with several years of data, starts the server, and calls each route once and throws that result away, because the first call pays for loading code. It then calls each route 20 more times and fails if a route's p95, the second slowest of the 20, is over 50 milliseconds. I use p95 rather than the average, because a few slow runs are hidden in an average. The test runs on my Mac with the full gates and not in CI, because shared build machines vary too much in speed for a time limit to mean anything there.
+
+As the test uses data I made up, the server also times each request in real use and keeps the last 200 for each route. Export diagnostics then adds a table of how many requests each route had and its p50, p95, p99 and slowest time, along with how long the main process was blocked. Alongside the time it records the CPU time, which tells a request that was waiting on the network from one that was keeping the app busy. It records the route pattern and never the path, so no names or text reach the export. The monitor starts again when the Mac wakes from sleep, as the time asleep would otherwise read as one long block.

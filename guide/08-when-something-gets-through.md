@@ -20,7 +20,7 @@ When a fix is for a security problem, the public changelog says what is now prot
 
 ## 8.3 Limits I know about
 
-- Performance has no gate. Where it matters, I add a timing assertion to a smoke test in that project.
+- Performance is timed on my own Mac, not in CI, because shared build machines vary too much in speed for a time limit to mean anything there.
 - The checks can make sure tests run, but not that the tests are good. Whether a test is worth having is still a judgment.
 - Browser flow tests are per app, and I add them where an app has complex screens.
 - The apps don't send crash reports; that is a choice about privacy, and local diagnostics with a user-initiated export take its place.
